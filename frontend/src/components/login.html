@@ -1,0 +1,238 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#082e27;background:#faf9f3;font:15px/1.5 'DM Sans',Arial,sans-serif;display:grid;grid-template-columns:54% 46%;min-height:100dvh}
+aside{position:relative;isolation:isolate;color:#fffbed;background:#063b32;padding:5vh 5vw;overflow:hidden;min-height:660px}
+aside:after{content:"";position:absolute;inset:0;background:url(/images/matchday.svg) center bottom/100% auto no-repeat;z-index:-1}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.8px;font-size:23px}
+.brand b{background:#ffce54;color:#063b32;clip-path:polygon(0 0,100% 0,94% 75%,50% 100%,6% 75%);padding:6px 7px 10px;font:italic 800 22px 'Barlow Condensed',sans-serif}
+.brand small{display:block;text-transform:uppercase;font-size:9px;letter-spacing:4px}
+.pitch{margin:7vh 0 0;font:italic 800 clamp(60px,min(7.4vw,11vh),130px)/.92 'Barlow Condensed',Impact,sans-serif;letter-spacing:-.025em;text-transform:uppercase}
+.pitch em{color:#ffce54}
+main{align-self:center;padding:50px 8%;display:grid;justify-items:center}
+.view{display:none;width:min(100%,415px)}.view.is-active{display:block}
+h1{font-size:clamp(32px,3.4vw,52px);line-height:1.06;letter-spacing:-.06em;margin:0 0 10px}p{color:#55675f;margin:0}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;padding:0;font-weight:700}
+.role-group{display:flex;background:#e9ede5;border-radius:15px;padding:5px;margin:30px 0}
+.role-pill{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 0;font-size:14px;border-radius:11px}
+.role-pill[aria-pressed=true]{background:#063b32;color:white}
+.field{margin:20px 0}.field-label{font-weight:700;font-size:14px}
+.field-header,.auth-footer{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.field-input{margin-top:7px;border:1px solid #c9d2c9;border-radius:12px;background:#fff;padding:15px;width:100%;font-size:16px}
+.input-wrap{position:relative}.has-action{padding-right:52px}.icon-btn{position:absolute;right:0;bottom:0;height:54px;width:50px;display:grid;place-items:center}
+.text-link{font-size:14px;color:#146549;text-decoration:underline;text-underline-offset:3px}
+.btn-primary{width:100%;background:#ffcc4b;padding:16px;border-radius:12px;font-size:16px;margin:5px 0 18px}
+.btn-primary:after{content:" →";margin-left:6px}.btn-primary:hover{background:#ffbc20}button:disabled{opacity:.55}
+.auth-footer{justify-content:center;font-size:14px;text-align:center;flex-wrap:wrap;color:#53675e}.status-banner.is-visible{background:#fae6cc;border-radius:10px;padding:12px;margin:14px 0}
+:focus-visible{outline:3px solid #21946f;outline-offset:2px}
+@media(max-width:800px){body{display:block}aside{padding:22px 6vw;min-height:0;height:clamp(210px,48vw,300px)}aside:after{background-size:auto 90%;background-position:right -42px bottom}aside:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#063b32 18%,transparent 78%);z-index:0}.brand,.pitch{position:relative}.brand{font-size:19px}.brand b{font-size:18px}.pitch{font-size:clamp(34px,8vw,60px);margin-top:26px}main{padding:32px 6vw}.role-group{margin:20px 0}.role-pill{font-size:13px}.field{margin:16px 0}}
+@media(max-width:380px){.role-pill svg{display:none}aside:after{background-size:auto 73%}}
+</style></head><body><aside><div class="brand"><b>GB</b><div>Golden Boots<small>Academy</small></div></div><div class="pitch">Own the pitch.<br><em>Ace the class.</em></div></aside><main><section id="view-signin" class="view is-active" aria-labelledby="signin-heading">
+          <h1 id="signin-heading" class="auth-title">Welcome back</h1><p>Choose your role to sign in.</p>
+
+          <div class="role-group" role="group" aria-label="Select your role">
+            <button type="button" class="role-pill" data-role="Students" aria-pressed="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+              <span>Students</span>
+            </button>
+            <button type="button" class="role-pill" data-role="Parents" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+              <span>Parents</span>
+            </button>
+            <button type="button" class="role-pill" data-role="Tutors" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+              <span>Tutors</span>
+            </button>
+          </div>
+
+          <form method="dialog" id="signin-form" class="auth-form">
+            <div id="signin-status" class="status-banner" role="status" aria-live="polite"></div>
+
+            <div class="field">
+              <label for="signin-email" class="field-label">Email</label>
+              <input
+                id="signin-email"
+                name="email"
+                type="email"
+                class="field-input"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <div class="field-header">
+                <label for="signin-password" class="field-label">Password</label>
+                <button type="button" class="text-link" data-switch="forgot">Forgot password?</button>
+              </div>
+              <div class="input-wrap">
+                <input
+                  id="signin-password"
+                  name="password"
+                  type="password"
+                  class="field-input has-action"
+                  placeholder="Enter password"
+                  autocomplete="current-password"
+                  required
+                />
+                <button type="button" class="icon-btn" id="toggle-password" aria-label="Show password" aria-pressed="false">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button disabled type="submit" class="btn-primary" id="signin-submit">Sign in as Student</button>
+          </form>
+
+          <div class="auth-footer">
+            <span id="role-help">Students get a login from the academy after a parent adds their player profile.</span>
+            <button type="button" class="text-link text-link--strong" data-switch="register" style="display:none">Register as a parent</button>
+          </div>
+        </section>
+
+        <!-- VIEW 2: Forgot Password -->
+        <section id="view-forgot" class="view" aria-labelledby="forgot-heading">
+          <h1 id="forgot-heading" class="auth-title">Reset password</h1>
+
+          <form method="dialog" id="forgot-form" class="auth-form">
+            <div id="forgot-status" class="status-banner" role="status" aria-live="polite"></div>
+
+            <div class="field">
+              <label for="forgot-email" class="field-label">Email</label>
+              <input
+                id="forgot-email"
+                name="email"
+                type="email"
+                class="field-input"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+            <button disabled type="submit" class="btn-primary">Send reset link</button>
+          </form>
+
+          <div class="auth-footer">
+            <button type="button" class="text-link text-link--strong" data-switch="signin">Back to sign in</button>
+          </div>
+        </section>
+
+        <!-- VIEW 3: Parent Registration -->
+        <section id="view-register" class="view" aria-labelledby="register-heading">
+          <h1 id="register-heading" class="auth-title">Parent registration</h1>
+
+          <form method="dialog" id="register-form" class="auth-form">
+            <div id="register-status" class="status-banner" role="status" aria-live="polite"></div>
+
+            <div class="field">
+              <label for="reg-name" class="field-label">Full name</label>
+              <input
+                id="reg-name"
+                name="name"
+                type="text"
+                class="field-input"
+                placeholder="Parent or guardian name"
+                autocomplete="name"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="reg-email" class="field-label">Email</label>
+              <input
+                id="reg-email"
+                name="email"
+                type="email"
+                class="field-input"
+                placeholder="parent@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="reg-password" class="field-label">Password</label>
+              <input
+                id="reg-password"
+                name="password"
+                type="password"
+                class="field-input"
+                placeholder="Create a password"
+                autocomplete="new-password"
+                required
+              />
+            </div>
+
+            <button disabled type="submit" class="btn-primary">Create parent account</button>
+          </form>
+
+          <div class="auth-footer">
+            <span>Already registered?</span>
+            <button type="button" class="text-link text-link--strong" data-switch="signin">Sign in</button>
+          </div>
+        </section></main><script>
+    (function () {
+      const rolePills = document.querySelectorAll('.role-pill');
+      const submitBtn = document.getElementById('signin-submit');
+      const views = {
+        signin: document.getElementById('view-signin'),
+        forgot: document.getElementById('view-forgot'),
+        register: document.getElementById('view-register')
+      };
+
+      const roleSingular = {
+        Students: 'Student',
+        Parents: 'Parent',
+        Tutors: 'Tutor'
+      };
+
+      let activeRole = 'Students';
+
+      rolePills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          activeRole = pill.dataset.role;
+          rolePills.forEach(function (p) {
+            p.setAttribute('aria-pressed', p === pill ? 'true' : 'false');
+          });
+          document.querySelector('[data-switch="register"]').style.display = activeRole==='Parents'?'inline':'none';
+          document.getElementById('role-help').textContent = activeRole==='Parents'?'New parent?':activeRole==='Students'?'Students get a login from the academy after a parent adds their player profile.':'Ask the academy to create your tutor login. Use the setup email to choose your password.';
+          submitBtn.textContent = 'Sign in as ' + roleSingular[activeRole];
+          document.getElementById('signin-status').classList.remove('is-visible');
+        });
+      });
+
+      document.querySelectorAll('[data-switch]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.dataset.switch;
+          Object.keys(views).forEach(function (key) {
+            views[key].classList.toggle('is-active', key === target);
+          });
+        });
+      });
+
+      const pwdInput = document.getElementById('signin-password');
+      const toggleBtn = document.getElementById('toggle-password');
+      toggleBtn.addEventListener('click', function () {
+        const isHidden = pwdInput.type === 'password';
+        pwdInput.type = isHidden ? 'text' : 'password';
+        toggleBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+        toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      });
+
+    })();
+  </script>
+</body></html>

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Golden Boots Academy — Admin Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=STIX+Two+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-teal: #101e20;
+    --bg-blush: #fbf6f4;
+    --bg-cream: #faf9f1;
+    --bg-sky: #8fbccd;
+    --surface: #ffffff;
+    --ink-on-dark: #faf8f1;
+    --ink: #101e20;
+    --ink-strong: #111111;
+    --accent: #ff6900;
+    --accent-hover: #e55d00;
+    --tab-inactive: #e1e3db;
+    --field-bg: #e1e1d9;
+    --placeholder: #aaaaaa;
+    --hint: #999999;
+    --muted-dark: #536362;
+    --radius-card: 7px;
+    --radius-field: 4px;
+    --radius-connect: 5px;
+    --radius-pill: 40px;
+    --font-display: 'STIX Two Text', Georgia, serif;
+    --font-ui: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg-blush);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* App Shell */
+  .app-shell {
+    display: grid;
+    grid-template-columns: 232px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--bg-teal);
+    color: var(--ink-on-dark);
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--ink-on-dark);
+    margin-bottom: 36px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .brand-name {
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 15px;
+    font-weight: 400;
+    color: var(--ink-on-dark);
+  }
+
+  .nav-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-field);
+    color: var(--ink-on-dark);
+    text-decoration: none;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 400;
+    opacity: 0.72;
+    transition: opacity 160ms ease, background-color 160ms ease;
+  }
+
+  .nav-link:hover {
+    opacity: 1;
+    background: rgba(250, 248, 241, 0.06);
+  }
+
+  .nav-link.is-active {
+    opacity: 1;
+    background: rgba(255, 105, 0, 0.16);
+    color: var(--ink-on-dark);
+  }
+
+  .nav-link.is-active svg {
+    color: var(--accent);
+  }
+
+  .nav-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-footer {
+    padding-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .admin-role {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink-on-dark);
+    opacity: 0.85;
+  }
+
+  .admin-meta {
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--muted-dark);
+  }
+
+  /* Main Workspace */
+  .workspace {
+    padding: 28px 36px 36px;
+    max-width: 1180px;
+    width: 100%;
+  }
+
+  .workspace-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: 34px;
+    line-height: 40px;
+    font-weight: 400;
+    letter-spacing: -1.2px;
+    color: var(--ink);
+  }
+
+  .workspace-tag {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--muted-dark);
+    letter-spacing: 0.2px;
+  }
+
+  /* Compact Dashboard Grid */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 22px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    padding: 24px 25px;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: panelIn 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .panel:nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  .panel:nth-child(3) {
+    animation-delay: 150ms;
+  }
+
+  .panel--teal {
+    background: var(--bg-teal);
+    color: var(--ink-on-dark);
+  }
+
+  .panel--cream {
+    background: var(--bg-cream);
+    grid-column: 1 / -1;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .panel-title {
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 400;
+    letter-spacing: -0.5px;
+    color: var(--ink);
+  }
+
+  .panel--teal .panel-title {
+    color: var(--ink-on-dark);
+    font-weight: 700;
+  }
+
+  .panel-badge {
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  /* Role Tabs */
+  .role-tabs {
+    display: inline-flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .role-tab {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 400;
+    padding: 11px 20px;
+    border-radius: var(--radius-pill);
+    background: var(--tab-inactive);
+    color: var(--ink);
+    transition: background-color 200ms ease, color 200ms ease, transform 120ms ease;
+  }
+
+  .role-tab:hover {
+    background: #d6d9ce;
+  }
+
+  .role-tab.is-active {
+    background: var(--accent);
+    color: var(--ink-strong);
+  }
+
+  .role-tab:active {
+    transform: scale(0.98);
+  }
+
+  /* Form Layouts */
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 17px;
+  }
+
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 17px;
+  }
+
+  .form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field--full {
+    grid-column: 1 / -1;
+  }
+
+  .field-label {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  .panel--teal .field-label {
+    color: var(--ink-on-dark);
+  }
+
+  .field-input,
+  .field-textarea {
+    width: 100%;
+    border: none;
+    border-radius: var(--radius-field);
+    background: var(--field-bg);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 18px;
+    padding: 12px 12px;
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    transition: outline-color 150ms ease, background-color 150ms ease;
+  }
+
+  .field-input::placeholder,
+  .field-textarea::placeholder {
+    color: var(--placeholder);
+  }
+
+  .field-input:focus,
+  .field-textarea:focus {
+    outline-color: var(--accent);
+  }
+
+  .field-textarea {
+    min-height: 64px;
+    resize: vertical;
+  }
+
+  .field-hint {
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--hint);
+  }
+
+  .panel--teal .field-hint {
+    color: rgba(250, 248, 241, 0.58);
+  }
+
+  /* White card inside Cream Session Panel */
+  .session-card {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    padding: 22px 24px;
+  }
+
+  /* Actions & Buttons */
+  .form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    background: var(--accent);
+    color: var(--ink-strong);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 400;
+    padding: 13px 23px;
+    border-radius: var(--radius-pill);
+    transition: background-color 150ms ease, transform 120ms ease;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+
+  .btn-connect {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    background: var(--accent);
+    color: var(--ink-strong);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    padding: 14px 24px;
+    border-radius: var(--radius-connect);
+    transition: background-color 150ms ease, transform 120ms ease;
+  }
+
+  .btn-connect:hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-connect:active {
+    transform: scale(0.98);
+  }
+
+  /* Inline Status Feedback */
+  .status-msg {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+
+  .status-msg.is-visible {
+    opacity: 1;
+  }
+
+  .panel--teal .status-msg {
+    color: var(--ink-on-dark);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  @keyframes panelIn {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Responsive */
+  @media (max-width: 1020px) {
+    .app-shell {
+      grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+      flex-direction: row;
+      align-items: center;
+      padding: 14px 20px;
+    }
+
+    .brand {
+      margin-bottom: 0;
+    }
+
+    .nav-list {
+      flex-direction: row;
+      gap: 4px;
+    }
+
+    .sidebar-footer {
+      display: none;
+    }
+
+    .workspace {
+      padding: 22px 20px 32px;
+    }
+
+    .dashboard-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .form-grid-2,
+    .form-grid-3 {
+      grid-template-columns: 1fr;
+    }
+
+    .workspace-header {
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .page-title {
+      font-size: 28px;
+      line-height: 34px;
+    }
+
+    .nav-link span {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+    .btn-primary:active,
+    .btn-connect:active,
+    .role-tab:active {
+      transform: none;
+    }
+  }
+[hidden]{display:none!important}.status-msg{opacity:1;overflow-wrap:anywhere}.workspace{margin:auto} </style>
+</head>
+<body><main id="top" class="workspace">
+      <header class="workspace-header">
+        <h1 class="page-title">Admin Dashboard</h1>
+        <span class="workspace-tag">Accounts and tutor sessions</span>
+      </header>
+
+      <div class="dashboard-grid">
+        <!-- 1. Compact Account Creation Panel -->
+        <section id="create-account" class="panel" aria-labelledby="heading-create">
+          <div class="panel-head">
+            <h2 id="heading-create" class="panel-title">Create account</h2>
+            <span class="panel-badge" id="active-role-badge">Tutor</span>
+          </div>
+
+          <div class="role-tabs" role="tablist" aria-label="Account type">
+            <button type="button" class="role-tab is-active" role="tab" aria-selected="true" data-role="Tutor">Tutor</button>
+            <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="Parent">Parent</button>
+            <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="Student">Student</button>
+          </div>
+
+          <form id="account-form" method="dialog">
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label" for="acc-name">Full name</label>
+                <input class="field-input" id="acc-name" name="fullName" type="text" placeholder="Enter full name" required>
+              </div>
+              <div class="field">
+                <label class="field-label" for="acc-email">Email</label>
+                <input class="field-input" id="acc-email" name="email" type="email" placeholder="Enter email address" required>
+              </div>
+              <div class="field">
+                <label class="field-label" for="acc-phone">Meeting URL</label>
+                <input class="field-input" id="acc-phone" name="phone" type="url" required placeholder="https://">
+              </div>
+              <div class="field">
+                <label class="field-label" for="acc-extra" id="acc-extra-label">Primary subject</label>
+                <input class="field-input" id="acc-extra" required name="extra" type="text" placeholder="Enter subject specialty">
+              </div>
+            </div>
+
+            <div id="hours" class="form-grid-2"><label>Weekly availability<select class="field-input" id="weekday"><option value="">Manual scheduling only</option><option>MON</option><option>TUE</option><option>WED</option><option>THU</option><option>FRI</option><option>SAT</option><option>SUN</option></select></label><label>One hour starting at (local)<input id="slot" class="field-input" type="time" max="22:59"></label></div>
+<label id="grades">Grades supported <input class="field-input" required id="grade-list" placeholder="6,7,8"></label>
+<label id="consent" hidden><input type="checkbox" id="confirmed"> I have recorded consent from this parent.</label>
+<div class="form-actions">
+              <button type="submit" class="btn-primary" id="acc-submit-btn">Create tutor account</button>
+              <span class="status-msg" id="acc-status" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </section>
+
+        <!-- 2. Link Student by Player & Parent IDs -->
+        <section id="link-accounts" class="panel panel--teal" aria-labelledby="heading-link">
+          <div class="panel-head">
+            <h2 id="heading-link" class="panel-title">Connect Parent &amp; Student</h2>
+          </div>
+
+          <form id="link-form" class="form-stack" method="dialog">
+            <div class="field">
+              <label class="field-label" for="link-player-id">Player / Student ID</label>
+              <input class="field-input" id="link-player-id" name="playerId" type="text" placeholder="Enter player ID" required>
+            </div>
+            <div class="field">
+              <label class="field-label" for="link-parent-id">Parent ID</label>
+              <input class="field-input" id="link-parent-id" name="parentId" type="text" placeholder="Enter parent ID" required>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-connect">Check family link</button>
+              <span class="status-msg" id="link-status" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </section>
+
+        <!-- 3. Propose a Tutor Session for Parent Approval -->
+        <section id="propose-session" class="panel panel--cream" aria-labelledby="heading-session">
+          <div class="panel-head">
+            <h2 id="heading-session" class="panel-title">Propose a tutor session</h2>
+            <span class="panel-badge">Parent Approval Required</span>
+          </div>
+
+          <div class="session-card">
+            <form id="session-form" method="dialog">
+              <div class="form-grid-3">
+                <div class="field">
+                  <label class="field-label" for="sess-student">Student ID</label>
+                  <input class="field-input" id="sess-student" name="studentId" type="text" placeholder="Enter student ID" required>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="sess-parent">Parent ID</label>
+                  <input class="field-input" id="sess-parent" name="parentId" type="text" placeholder="Enter parent ID" required>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="sess-tutor">Tutor ID</label>
+                  <input class="field-input" id="sess-tutor" name="tutorId" type="text" placeholder="Enter tutor ID" required>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="sess-subject">Duration (minutes)</label>
+                  <input class="field-input" id="sess-subject" name="subject" type="number" min="15" max="180" value="60" required>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="sess-date">Date</label>
+                  <input class="field-input" id="sess-date" name="date" type="date" required>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="sess-time">Time</label>
+                  <input class="field-input" id="sess-time" name="time" type="time" required>
+                </div>
+                <div class="field field--full">
+                  <label class="field-label">Times use your local timezone. The parent confirms the booking.</label>
+                  
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-primary">Submit for approval</button>
+                <span class="status-msg" id="sess-status" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main></body></html>
