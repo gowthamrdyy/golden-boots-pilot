@@ -1,3 +1,4 @@
+import {academyEmail} from './comms/academyEmail.js';
 import {Router} from 'express';
 import {randomUUID,timingSafeEqual} from 'node:crypto';
 import type {Firestore} from 'firebase-admin/firestore';
@@ -40,7 +41,7 @@ export function cloudJobs(db:GoldenBootsDb,store:Firestore,env:AppEnv){
       if(data.data.to.length+data.data.cc.length>quota)return null;
       const claim=randomUUID();
       tx.update(doc.ref,{state:'sending',claim,started:new Date().toISOString()});
-      return {id:doc.id,claim,...data.data};
+      return {id:doc.id,claim,...data.data,message:academyEmail(data.data.message)};
     });
     res.json({ok:true,mail});
   });

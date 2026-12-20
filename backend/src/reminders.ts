@@ -1,3 +1,4 @@
+import {academyEmail} from './comms/academyEmail.js';
 import { createHash } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import { bookingRecordSchema, playerRecordSchema, parentRecordSchema, tutorRecordSchema } from './db/schemas.js';
@@ -28,17 +29,17 @@ export async function queueDueMail(db: Firestore, collection: string, clock: () 
         const tutor = tutorRecordSchema.parse((await tx.get(db.collection('Tutors').doc(booking.tutor_id))).data());
         if (player.consent_status !== 'GRANTED' || player.profile_status !== 'ACTIVE' ||
             parent.account_status !== 'ACTIVE' || tutor.active_status !== 'ACTIVE') return;
-        const time = new Date(booking.start_at).toUTCString();
-        const message = assessment ? {
-          subject: 'Golden Boots | Post-class assessment required | ' + booking.booking_id,
-          text: 'Hello ' + tutor.tutor_display_name + ',\n\nPlease complete the assessment for ' + player.first_name +
-            ' (' + player.player_id + ') for the session starting ' + time + '.\nClass_Instance_ID: ' + booking.booking_id + '\nCoach_ID: ' + booking.tutor_id + '\nUse your registered tutor Google account.\n' + form +
-            '\n\nComplete fitness and sprint fields only when scheduled.\nGolden Boots Academy'
-        } : {
-          subject: 'Golden Boots | Upcoming class | ' + time,
-          text: 'Hello ' + parent.parent_name + ',\n\n' + player.first_name + ' has a class with ' +
-            tutor.tutor_display_name + ' at ' + time + '.\nJoin here: ' + tutor.meeting_link
-        };
+        const zone=player.training_slots[0]?.timezone??'UTC';
+        const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,dateStyle:'medium',timeStyle:'short'});
+        const time=format.format(new Date(booking.start_at))+' – '+format.format(new Date(booking.end_at))+' ('+zone+')';
+        const details=['Student: '+player.first_name,'Tutor: '+tutor.tutor_display_name,'Session: '+time];
+        const message=academyEmail(assessment?{
+          subject:'Golden Boots | Post-class assessment · '+player.first_name,
+          text:['Hello '+tutor.tutor_display_name+',','','Please submit one assessment for this session.',...details,'','Class Instance ID: '+booking.booking_id,'Coach ID: '+booking.tutor_id,'Player ID: '+booking.player_id,'','Sign in with your registered tutor Google account.',form,'','Only complete fitness and sprint fields when scheduled.'].join('\n')
+        }:{
+          subject:'Golden Boots | Upcoming tutoring session · '+player.first_name,
+          text:['Hello '+parent.parent_name+',','','Your next tutoring session is coming up.',...details,'',tutor.meeting_link].join('\n')
+        });
         tx.create(ref, {state:'queued',to:[assessment ? tutor.tutor_email : parent.parent_email], message});
       });
     } catch { console.error('Unable to process class reminder', session.id); }

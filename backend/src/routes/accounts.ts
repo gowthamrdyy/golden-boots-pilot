@@ -437,7 +437,7 @@ export function accounts(env: AppEnv) {
           'A session overlaps training, a booking or a pending request. No dates saved.',
         assignment: 'Select a student assigned to you.',
         grade: 'Choose an active tutor who supports this grade.',
-        time: 'Choose a future start and 15–180 minutes.',
+        time: 'Choose a future start and 1–180 minutes.',
         family: 'Check the family and tutor assignment.',
       };
       if (error instanceof Error && messages[error.message]) {

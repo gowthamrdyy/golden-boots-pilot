@@ -152,23 +152,11 @@ export async function runClassAssistant(
     let body: string;
     let reminderStatus: ClassAssistantOutput['reminder_status'];
 
-    if (action === 'CANCEL') {
-      subject = `[Golden Boots] Class Cancelled — ${player.first_name} (${booking.booking_id})`;
-      body = `Hello ${parent.parent_name}, booking ${booking.booking_id} scheduled for ${localSlot} (${timezone}) has been cancelled. Scheduled reminders are cleared.`;
-      reminderStatus = 'CANCELLED';
-    } else if (action === 'RESCHEDULE') {
-      subject = `[Golden Boots] Class Rescheduled — ${player.first_name} (${booking.booking_id})`;
-      body = `Hello ${parent.parent_name}, booking ${booking.booking_id} has been rescheduled to ${localSlot} (${timezone}). New 24h and 1h reminders are scheduled.`;
-      reminderStatus = 'RESCHEDULED';
-    } else if (action === 'SEND_FEEDBACK_LINK') {
-      subject = `[Golden Boots] Post-Class Feedback — ${player.first_name} (${booking.booking_id})`;
-      body = `Hello ${parent.parent_name}, please share post-class feedback for ${booking.booking_id} at: ${feedbackUrl}`;
-      reminderStatus = 'FEEDBACK_SENT';
-    } else {
-      subject = `[Golden Boots] Class Confirmed — ${player.first_name} (${booking.booking_id})`;
-      body = `Hello ${parent.parent_name}, your tutoring session (${booking.booking_id}) with ${tutor?.tutor_display_name ?? booking.tutor_id} is confirmed for ${localSlot} (${timezone}). 24h and 1h reminders are scheduled. Post-class feedback link: ${feedbackUrl}`;
-      reminderStatus = 'SCHEDULED';
-    }
+    const details=['Hello '+parent.parent_name+',','','Student: '+player.first_name,'Tutor: '+(tutor?.tutor_display_name??booking.tutor_id),'When: '+localSlot+' ('+timezone+')','Reference: '+booking.booking_id,''];
+    const actionTitle=action==='CANCEL'?'Session cancelled':action==='RESCHEDULE'?'New session time':action==='SEND_FEEDBACK_LINK'?'How did the session go?':'Tutoring confirmed';
+    subject='Golden Boots | '+actionTitle+' · '+player.first_name;
+    reminderStatus=action==='CANCEL'?'CANCELLED':action==='RESCHEDULE'?'RESCHEDULED':action==='SEND_FEEDBACK_LINK'?'FEEDBACK_SENT':'SCHEDULED';
+    body=[...details,...(action==='CANCEL'?['This session has been cancelled.']:action==='SEND_FEEDBACK_LINK'?['Please share your feedback.',feedbackUrl]:['Join at the scheduled time.',tutor?.meeting_link??'Open your family dashboard for details.'])].join('\n');
 
     const emailResult = await mailer.send({
       parentEmail: parent.parent_email,

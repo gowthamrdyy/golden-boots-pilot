@@ -3,7 +3,7 @@ export function weeklySlots(a: Slot & { weeks: number }): Slot[] {
   const duration = Date.parse(a.end) - Date.parse(a.start);
   if (
     !Number.isFinite(duration) ||
-    duration < 900000 ||
+    duration < 60000 ||
     duration > 10800000 ||
     Date.parse(a.start) <= Date.now() ||
     !Number.isInteger(a.weeks) ||

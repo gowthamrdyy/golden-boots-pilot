@@ -1,3 +1,4 @@
+import {academyEmail} from './comms/academyEmail.js';
 import nodemailer from 'nodemailer';
 import type { Firestore } from 'firebase-admin/firestore';
 import { z } from 'zod';
@@ -22,7 +23,7 @@ export function startSmtp(db:Firestore){
         if(!claimed)continue;
         try{
           const m=mail.parse(doc.data());
-          const result=await client.sendMail({from,to:m.to,cc:m.cc,subject:m.message.subject,text:m.message.text});
+          const result=await client.sendMail({from,to:m.to,cc:m.cc,subject:m.message.subject,text:m.message.text,html:academyEmail(m.message).html});
           await doc.ref.update({state:result.rejected.length?'partial':'accepted',finished:new Date().toISOString()});
         }catch{await doc.ref.update({state:'review'});}
       }

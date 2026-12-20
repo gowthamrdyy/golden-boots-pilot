@@ -1,3 +1,4 @@
+import {BalanceWeek} from '../components/BalanceWeek';
 import { AcademyHero } from '../components/ui/AcademyHero';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import { Button } from '../components/ui/Button';
@@ -42,24 +43,6 @@ import type {
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
-type Weekday = (typeof WEEKDAYS)[number];
-
-const JS_DAY_TO_WEEKDAY: Record<number, Weekday> = {
-  0: 'SUN',
-  1: 'MON',
-  2: 'TUE',
-  3: 'WED',
-  4: 'THU',
-  5: 'FRI',
-  6: 'SAT',
-};
-
-function isoToWeekday(iso: string): Weekday | null {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return JS_DAY_TO_WEEKDAY[d.getUTCDay()] ?? null;
-}
-
 export function ParentDashboardPage() {
   const [players, setPlayers] = useState<PlayerRecordDto[]>([]);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>('');
@@ -72,7 +55,7 @@ export function ParentDashboardPage() {
   const [plans, setPlans] = useState<FootballPlanDto[]>([]);
 
   // Interactive Stitch Pitch Edition UI states
-  const [selectedDay, setSelectedDay] = useState<Weekday | null>(null);
+
   const [completedDrills, setCompletedDrills] = useState<Record<string, boolean>>({});
   const [showRegisterForm, setShowRegisterForm] = useState(false);
   const [showFeedbackForm, setShowFeedbackForm] = useState(false);
@@ -85,7 +68,8 @@ export function ParentDashboardPage() {
   const [playerFirstName, setPlayerFirstName] = useState(firebaseAuthEnabled ? '' : 'Leo');
   const [grade, setGrade] = useState(firebaseAuthEnabled ? '' : '8');
   const [footballLevel, setFootballLevel] = useState(firebaseAuthEnabled ? '' : 'Club Intermediate');
-  const [trainingSlots, setTrainingSlots] = useState(firebaseAuthEnabled ? '' : 'Tue 17:30-19:00, Thu 17:30-19:00');
+  const [practice,setPractice]=useState<Record<string,{start:string;end:string}>>({})
+  const trainingSlots=Object.entries(practice).map(([day,x])=>day+' '+x.start+'-'+x.end).join(', ');
   const [weakSubjects, setWeakSubjects] = useState(firebaseAuthEnabled ? '' : 'Algebra, Physics');
   const [strongSubjects, setStrongSubjects] = useState(firebaseAuthEnabled ? '' : 'English, History');
   const [consentChecked, setConsentChecked] = useState(!firebaseAuthEnabled);
@@ -188,7 +172,7 @@ export function ParentDashboardPage() {
     if (!target) return;
     setApprovalNotice(null);
     setMatchError(null);
-    setSelectedDay(null);
+
     try {
       await loadPlayerWorkspace(target);
     } catch (err) {
@@ -199,6 +183,8 @@ export function ParentDashboardPage() {
   const handleSubmitRegistration = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     setRegError(null);
+    if(!trainingSlots){setRegError('Choose at least one football practice day.');return}
+    if(Object.values(practice).some(x=>x.start>=x.end)){setRegError('Each practice must finish after it starts.');return}
     setRegSubmitting(true);
 
     try {
@@ -214,6 +200,7 @@ export function ParentDashboardPage() {
         consent_accepted: consentChecked,
       });
       setLastProfileResult(response);
+      setPractice({});setGrade('');setFootballLevel('');setPlayerFirstName('');setWeakSubjects('');setStrongSubjects('');setConsentChecked(false);
       setShowRegisterForm(false);
       await refreshAll(response.player.player_id);
     } catch (err) {
@@ -389,60 +376,6 @@ export function ParentDashboardPage() {
   const latestPlan = plans[0] ?? null;
   const confirmedBookingsCount = bookings.filter((b) => b.booking_status === 'CONFIRMED').length;
 
-  const getDaySummary = (day: Weekday) => {
-    const training = selectedPlayer?.training_slots.find((s) => s.day === day);
-    const offerDay = pendingOffer && isoToWeekday(pendingOffer.proposed_start) === day ? pendingOffer : null;
-    const bookedDay = bookings.find(
-      (b) =>
-        b.booking_status !== 'CANCELLED' &&
-        isoToWeekday(b.start_at) === day,
-    );
-    const drill = latestPlan?.drills.find((d) => d.day === day);
-
-    if (offerDay) {
-      return {
-        tag: `${day} • OFFER`,
-        label: `${offerDay.subject} ${offerDay.proposed_start.slice(11, 16)}`,
-        detail: `${day}: Proposed ${offerDay.subject} trial offer with ${offerDay.tutor_display_name ?? offerDay.tutor_id} (${offerDay.proposed_start.slice(11, 16)} UTC).`,
-        tone: 'offer' as const,
-      };
-    }
-    if (bookedDay) {
-      return {
-        tag: `${day} • BOOKED`,
-        label: `Class ${bookedDay.start_at.slice(11, 16)}`,
-        detail: `${day}: ${bookedDay.booking_status} tutoring session (${bookedDay.booking_id}) at ${bookedDay.start_at.slice(11, 16)} UTC.`,
-        tone: 'booked' as const,
-      };
-    }
-    if (training) {
-      return {
-        tag: day,
-        label: `Pitch ${training.start_time}`,
-        detail: `${day}: Protected football training ${training.start_time}–${training.end_time} (no tutoring overlap allowed).`,
-        tone: 'training' as const,
-      };
-    }
-    if (drill) {
-      return {
-        tag: day,
-        label: `${String(drill.duration_minutes)}m Drill`,
-        detail: `${day}: ${drill.session} (${String(drill.duration_minutes)} min).`,
-        tone: 'drill' as const,
-      };
-    }
-    return {
-      tag: day,
-      label: 'Full Rest Day',
-      detail: `${day}: Open recovery & family rest day.`,
-      tone: 'rest' as const,
-    };
-  };
-
-  const activeDayDetail = selectedDay
-    ? getDaySummary(selectedDay).detail
-    : 'Tap a day to inspect schedule & rest balance';
-
   return (
     <div className="flex flex-col gap-6 family-page">
       {/* Top Toolbar: Player Switcher + Register Toggle */}
@@ -459,7 +392,7 @@ export function ParentDashboardPage() {
                 }}
                 options={players.map((p) => ({
                   value: p.player_id,
-                  label: `${p.first_name} — Grade ${String(p.grade)} (${p.player_id})`,
+                  label: p.first_name+' · Grade '+String(p.grade),
                 }))}
               />
             </div>
@@ -487,19 +420,9 @@ export function ParentDashboardPage() {
 
       {/* Collapsible Registration & Consent Form (Agent 1: Profile Agent) */}
       {showRegisterForm && (
-        <section className="rounded-xl border border-primary/40 bg-surface-container-low p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-headline text-lg font-semibold text-on-surface">
-                Player profile and consent
-              </h2>
-              <p className="text-xs text-on-surface-variant">
-                Add school subjects and training times to plan tutoring around football.
-              </p>
-            </div>
-            <StatusBadge tone="gold" label="Family profile" />
-          </div>
-
+        <section className="childSetup">
+          <h2 className="text-xl font-bold">Add a child</h2>
+          <p>Choose school subjects and practice days. We’ll keep tutoring outside football hours.</p>
           <form
             aria-label="Parent registration and consent"
             onSubmit={(e) => {
@@ -507,93 +430,22 @@ export function ParentDashboardPage() {
             }}
             className="space-y-4"
           >
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <InputField
-                label="Parent Name"
-                name="parentName"
-                required
-                value={parentName}
-                onChange={(e) => {
-                  setParentName(e.target.value);
-                }}
-              />
-              <InputField
-                label="Parent Email"
-                name="parentEmail"
-                type="email"
-                required
-                value={parentEmail}
-                onChange={(e) => {
-                  setParentEmail(e.target.value);
-                }}
-              />
-              <InputField
-                label="Player First Name Only"
-                name="playerFirstName"
-                required
-                value={playerFirstName}
-                onChange={(e) => {
-                  setPlayerFirstName(e.target.value);
-                }}
-              />
-              <SelectField
-                label="School Grade"
-                name="grade"
-                required
-                value={grade}
-                onChange={(e) => {
-                  setGrade(e.target.value);
-                }}
-                options={[6, 7, 8, 9, 10, 11, 12].map((g) => ({
-                  value: String(g),
-                  label: `Grade ${String(g)}`,
-                }))}
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <SelectField
-                label="Football Level"
-                name="footballLevel"
-                value={footballLevel}
-                onChange={(e) => {
-                  setFootballLevel(e.target.value);
-                }}
-                options={[
-                  { value: 'Development', label: 'Development' },
-                  { value: 'Club Intermediate', label: 'Club Intermediate' },
-                  { value: 'Academy Elite', label: 'Academy Elite' },
-                ]}
-              />
-              <InputField
-                label="Focus Subjects (Weak)"
-                name="weakSubjects"
-                required
-                value={weakSubjects}
-                onChange={(e) => {
-                  setWeakSubjects(e.target.value);
-                }}
-              />
-              <InputField
-                label="Strong Subjects"
-                name="strongSubjects"
-                value={strongSubjects}
-                onChange={(e) => {
-                  setStrongSubjects(e.target.value);
-                }}
-              />
-              <InputField
-                label="Training Slots"
-                name="trainingSlots"
-                required
-                hint="e.g. Tue 17:30-19:00, Thu 17:30-19:00"
-                value={trainingSlots}
-                onChange={(e) => {
-                  setTrainingSlots(e.target.value);
-                }}
-              />
-            </div>
-
+            {!firebaseAuthEnabled&&<><InputField label="Parent name" name="parentName" required value={parentName} onChange={e=>{setParentName(e.target.value)}}/><InputField label="Parent email" name="parentEmail" type="email" required value={parentEmail} onChange={e=>{setParentEmail(e.target.value)}}/></>}
+            <fieldset><legend>1 · School</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+            <label>Child’s first name<input required maxLength={60} value={playerFirstName} onChange={e=>{setPlayerFirstName(e.target.value)}}/></label>
+            <label>School grade<select required value={grade} onChange={e=>{setGrade(e.target.value)}}><option value="">Choose grade</option>{[6,7,8,9,10,11,12].map(n=><option key={n} value={n}>Grade {n}</option>)}</select></label>
+            <label>Subjects to practise<input required placeholder="Maths, English" value={weakSubjects} onChange={e=>{setWeakSubjects(e.target.value)}}/></label>
+            <label>Strong subjects (optional)<input value={strongSubjects} onChange={e=>{setStrongSubjects(e.target.value)}}/></label>
+            </div></fieldset>
+            <fieldset><legend>2 · Football</legend>
+            <label>Playing level<select required value={footballLevel} onChange={e=>{setFootballLevel(e.target.value)}}><option value="">Choose level</option><option>Development</option><option>Club Intermediate</option><option>Academy Elite</option></select></label>
+            <p className="my-3">Select practice days and set local times · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
+            <div className="daySlots">{WEEKDAYS.map(day=>{
+              const slot=practice[day]
+              return <div key={day}><label><input type="checkbox" checked={Boolean(slot)} onChange={e=>{const next={...practice};if(e.target.checked)next[day]={start:'17:00',end:'18:00'};else {setPractice(Object.fromEntries(Object.entries(next).filter(([key])=>key!==day)));return}setPractice(next)}}/> {day}</label>
+              {slot&&<><label>Start<input type="time" required value={slot.start} onChange={e=>{setPractice({...practice,[day]:{...slot,start:e.target.value}})}}/></label><label>Finish<input type="time" required value={slot.end} onChange={e=>{setPractice({...practice,[day]:{...slot,end:e.target.value}})}}/></label></>}
+              </div>})}</div></fieldset>
             <CheckboxField
               name="consent"
               checked={consentChecked}
@@ -612,8 +464,8 @@ export function ParentDashboardPage() {
               </div>
             )}
 
-            <Button type="submit" variant="primary" disabled={regSubmitting}>
-              {regSubmitting ? 'Saving…' : 'Save player'}
+            <Button type="submit" variant="primary" disabled={regSubmitting || !consentChecked}>
+              {regSubmitting ? 'Saving…' : 'Save child profile'}
             </Button>
           </form>
         </section>
@@ -631,7 +483,7 @@ export function ParentDashboardPage() {
         />
       )}
 
-      {!loadingList && !loadError && !selectedPlayer && (
+      {!showRegisterForm && !loadingList && !loadError && !selectedPlayer && (
         <EmptyState
           title="No player records in database yet"
           description="Choose Add a child to enter their subjects and training schedule."
@@ -648,7 +500,7 @@ export function ParentDashboardPage() {
         />
       )}
 
-      {!loadingList && !loadError && selectedPlayer && (
+      {!showRegisterForm && !loadingList && !loadError && selectedPlayer && (
         <>
           <AcademyHero label="Family overview" title={selectedPlayer.first_name+"’s week"} href="#approval-card" action={pendingOffer?'Review tutor request':'Manage tutoring'}>
             {pendingOffer?'A tutor proposal needs your approval.':latestBooking?'Next class · '+new Date(latestBooking.start_at).toLocaleString():'No upcoming classes. Review tutoring options below.'}
@@ -658,72 +510,7 @@ export function ParentDashboardPage() {
             <a href="#progress"><b>{reports.length}</b>Reports</a>
             <a href="#football"><b>{latestPlan?.drills.length??0}</b>Drills</a>
           </div>
-          {/* Weekly Pitch & Study Lineup Strip */}
-          <section className="flex flex-col gap-4 rounded-xl border border-secondary bg-secondary-container p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
-                  calendar_month
-                </span>
-                <h2 className="font-title text-base font-semibold text-on-secondary-container">
-                  {selectedPlayer.first_name}&apos;s football and study week
-                </h2>
-              </div>
-              <span className="font-label text-xs font-semibold text-on-secondary-container">
-                {activeDayDetail}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-              {WEEKDAYS.map((day) => {
-                const info = getDaySummary(day);
-                const isSelected = selectedDay === day;
-                const borderClass =
-                  info.tone === 'offer'
-                    ? 'border-2 border-primary'
-                    : info.tone === 'booked'
-                      ? 'border border-secondary'
-                      : isSelected
-                        ? 'border border-primary'
-                        : 'border border-outline-variant';
-
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    onClick={() => {
-                      setSelectedDay(day);
-                    }}
-                    className={`flex flex-col gap-1 rounded-lg bg-surface-container p-2.5 text-left transition-colors hover:bg-surface-container-high ${borderClass}`}
-                  >
-                    <span
-                      className={`font-label text-[11px] font-medium ${
-                        info.tone === 'offer'
-                          ? 'text-primary'
-                          : info.tone === 'booked'
-                            ? 'text-secondary'
-                            : 'text-outline'
-                      }`}
-                    >
-                      {info.tag}
-                    </span>
-                    <span
-                      className={`font-label text-xs font-semibold ${
-                        info.tone === 'offer'
-                          ? 'text-primary'
-                          : info.tone === 'drill' || info.tone === 'rest'
-                            ? 'text-secondary'
-                            : 'text-on-surface'
-                      }`}
-                    >
-                      {info.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
+          <BalanceWeek player={selectedPlayer} bookings={bookings} plans={plans} offers={offers}/>
           {/* Top Row: Player Card (5 cols) + Parent Whistle Gate (7 cols) */}
           <section className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
             <article className="flex h-full flex-col justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-low p-6 lg:col-span-5">

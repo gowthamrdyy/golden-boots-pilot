@@ -1,3 +1,4 @@
+import {academyEmail} from './academyEmail.js';
 import { randomUUID } from 'node:crypto';
 import { createHash } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
@@ -124,7 +125,7 @@ export class FirebaseExtensionMailer implements EmailDispatcher {
         ...(this.collectionName==='AcademyOutbox'?{state:'queued'}:{}),
         to: [...message.to],
         cc: [...(message.cc ?? [])],
-        message: { subject: message.subject, text: message.textBody },
+        message: academyEmail({ subject: message.subject, text: message.textBody }),
         metadata: { idempotencyKey: message.idempotencyKey },
       });
     } catch (error) {

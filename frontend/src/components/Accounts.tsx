@@ -291,11 +291,11 @@ export function Accounts({ coach = false }: { coach?: boolean }) {
                     <input required name="start" type="datetime-local" />
                   </label>
                   <label>
-                    Minutes
+                    Minutes (1 for testing)
                     <input
                       name="minutes"
                       type="number"
-                      min="15"
+                      min="1"
                       max="180"
                       required
                       defaultValue="60"

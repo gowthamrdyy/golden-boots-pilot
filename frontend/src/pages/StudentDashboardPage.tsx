@@ -1,3 +1,4 @@
+import {BalanceWeek} from '../components/BalanceWeek';
 import { AcademyHero } from '../components/ui/AcademyHero';
 import { useCallback, useEffect, useState } from 'react';
 import { Card } from '../components/ui/Card';
@@ -54,6 +55,7 @@ export function StudentDashboardPage() {
         <a href="#football"><b>{plans[0]?.drills.length??0}</b>Drills</a>
         <a href="#progress"><b>{reports.length}</b>Reports</a>
       </div>
+      <BalanceWeek player={player} bookings={bookings} plans={plans}/>
       <section className="grid gap-5 lg:grid-cols-2">
         <Card>
           <h3 className="text-xl font-semibold" id="classes">My classes</h3>
