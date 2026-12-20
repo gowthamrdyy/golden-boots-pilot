@@ -44,7 +44,7 @@ export function firebaseAuthMiddleware(auth: Auth, db: GoldenBootsDb) {
       verifiedActors.set(req, actor);
       next();
     } catch (error) {
-      if (error instanceof HttpError) next(error);
+      if (error instanceof HttpError || (error instanceof Error && /RESOURCE_EXHAUSTED|quota exceeded/i.test(error.message))) next(error);
       else next(new HttpError(401, 'AUTH_INVALID', 'Your Firebase session is invalid or expired'));
     }
   };

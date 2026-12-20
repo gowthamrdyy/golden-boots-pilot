@@ -27,16 +27,18 @@ let until = 0,
   active = false,
   lastAgents = 0,
   lastScan = 0;
+let state='Connecting to Firebase',delay=30000;
 async function work() {
   try {
     if (Date.now() > until - 90000) {
       const now = Date.now();
       if (!(await renew(firestore, owner))) {
-        console.log('Another worker is active. Waiting.');
+        state='Another worker is active';console.log(state);
         return;
       }
       until = now + 165000;
     }
+    state='Local scheduler active';delay=30000;
     if (!active) {
       startSmtp(firestore, () => Date.now() < until);
       active = true;
@@ -55,15 +57,22 @@ async function work() {
       lastAgents = Date.now();
     }
   } catch (e) {
+    const quota=(e as {code?:number}).code===8
+    state=quota?'Firestore quota reached. Automatic retry pending.':'Worker connection unavailable. Retrying.'
+    delay=quota?300000:60000
     console.error(
       'Worker retry pending',
       (e as { code?: string }).code ?? 'configuration or connection error',
     );
   } finally {
-    setTimeout(() => void work(), 30000);
+    setTimeout(() => void work(), delay);
   }
 }
-createApp({ db, env }).listen(3017, '127.0.0.1', () => {
+import express from 'express'
+const local=express()
+local.get('/automation-status',(_req,res)=>{res.set('Cache-Control','no-store').json({state,localLease:Date.now()<until,lastReminderScan:lastScan?new Date(lastScan).toISOString():null,lastAgentCheck:lastAgents?new Date(lastAgents).toISOString():null})})
+local.use(createApp({db,env}))
+local.listen(3017, '127.0.0.1', () => {
   console.log('Academy http://127.0.0.1:3017');
   void work();
 });

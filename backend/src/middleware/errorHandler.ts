@@ -49,6 +49,10 @@ export function errorHandler(
   res: Response<ApiError>,
   _next: NextFunction,
 ): void {
+  if (err instanceof Error && /RESOURCE_EXHAUSTED|quota exceeded/i.test(err.message)) {
+    res.status(429).json({ok:false,error:{code:'QUOTA_LIMIT',message:'Service quota reached. Data is temporarily unavailable. Retry after the quota resets.'},timestamp:new Date().toISOString()});
+    return;
+  }
   if (err instanceof HttpError) {
     res.status(err.statusCode).json({
       ok: false,
