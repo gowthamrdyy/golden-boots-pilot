@@ -15,7 +15,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { to: '/parent', label: 'Parent Dashboard', icon: 'family_restroom' },
   { to: '/tutor', label: 'Tutor Dashboard', icon: 'school' },
   { to: '/student', label: 'Student Dashboard', icon: 'sports_soccer' },
-  { to: '/control-center', label: 'Agent Control Center', icon: 'smart_toy' },
+  { to: '/control-center', label: 'Academy admin', icon: 'smart_toy' },
   { to: '/control-center/pitch', label: 'Matchday Agent Pitch', icon: 'stadium' },
   { to: '/coach-assessment', label: 'Coach Assessment', icon: 'sports' },
 ];
@@ -38,8 +38,8 @@ const PAGE_HEADER_META: Record<AppRoute, { title: string; subtitle: string }> = 
     subtitle: 'Your learning progress, approved classes, and football guidance',
   },
   '/control-center': {
-    title: 'Agent Control Center',
-    subtitle: 'Interactive squad telemetry, live handoff inspector, and audit logs',
+    title: 'Academy admin',
+    subtitle: 'Manage families, tutor assignments and class requests',
   },
   '/control-center/pitch': {
     title: 'Matchday Agent Pitch',
@@ -63,7 +63,7 @@ export function PageShell({ children }: { children: ReactNode }) {
       : role === 'student'
         ? NAV_ITEMS.filter((item) => item.to === '/student')
         : role === 'admin'
-          ? NAV_ITEMS.filter((item) => item.to === '/' || item.to.startsWith('/control-center') || item.to === '/coach-assessment')
+          ? NAV_ITEMS.filter((item) => item.to === '/' || item.to === '/control-center' || item.to === '/coach-assessment')
           : NAV_ITEMS;
 
   if (role && role !== 'admin') {

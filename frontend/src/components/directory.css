@@ -1,0 +1,117 @@
+.gbdesk {
+  background: #fff;
+  color: #142f2b;
+  border-radius: 20px;
+  overflow: hidden;
+  font: 16px/1.5 system-ui;
+  overflow-wrap: anywhere;
+  box-shadow: 0 6px 30px #001d1720;
+}
+.gbdesk .gbtop,
+.gbdesk .gbtabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 22px 4%;
+  background: #133f37;
+  color: white;
+}
+.gbdesk small {
+  letter-spacing: 2px;
+  color: #ffda6a;
+  font-weight: 700;
+}
+.gbdesk h2 {
+  font: bold clamp(24px, 3vw, 34px)/1.35 system-ui;
+  color: white;
+}
+.gbdesk h3 {
+  font: bold 21px/1.4 system-ui;
+  color: #133f37;
+}
+.gbdesk .gbtabs {
+  justify-content: flex-start;
+  padding-block: 10px;
+  background: #edf3f0;
+}
+.gbdesk button {
+  background: #125746;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 17px;
+  cursor: pointer;
+  font: 600 15px system-ui;
+}
+.gbdesk button[aria-pressed='false'] {
+  background: transparent;
+  color: #24433e;
+}
+.gbdesk button[aria-pressed='true'] {
+  background: #ffcf47;
+  color: #162e29;
+}
+.gbdesk button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.gbdesk .gbpad,
+.gbdesk fieldset {
+  display: grid;
+  gap: 16px;
+  padding: 4%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gbdesk fieldset {
+  background: #f3f7f5;
+  border-radius: 14px;
+  padding: 20px;
+}
+.gbdesk fieldset > button {
+  justify-self: start;
+}
+.gbdesk label,
+.gbdesk summary {
+  font: 600 15px/1.8 system-ui;
+  color: #27443e;
+}
+.gbdesk input:not([type='checkbox']),
+.gbdesk select {
+  display: block;
+  color: #183934;
+  background: white;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #adbfba;
+  border-radius: 9px;
+  padding: 12px;
+  font: 16px system-ui;
+  color-scheme: light;
+}
+.gbdesk .gbfields,
+.gbdesk article {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 14px;
+}
+.gbdesk article {
+  border-bottom: 1px solid #dbe4e1;
+  padding: 14px 0;
+  align-items: center;
+}
+.gbdesk p {
+  color: #49625d;
+  font: 15px/1.6 system-ui;
+}
+.gbdesk [role='status'] {
+  padding: 14px;
+  background: #fff2ce;
+  border-left: 4px solid #d09915;
+}
+.gbdesk summary {
+  text-transform: capitalize;
+  cursor: pointer;
+}

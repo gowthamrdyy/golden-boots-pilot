@@ -113,7 +113,7 @@ export function AgentControlCenterPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Accounts />
+      <Accounts /><details><summary className="cursor-pointer p-4 font-bold">Automation diagnostics &amp; logs</summary><div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
         <div className="flex flex-wrap items-center gap-2">
           {health && (
@@ -398,8 +398,8 @@ export function AgentControlCenterPage() {
                   description="Run any workflow on the Parent Dashboard or click Log Local Check above to inspect live executions."
                 />
               ) : (
-                <div className="gb-table-wrapper">
-                  <table className="gb-table">
+                <div className="gb-table-wrapper" style={{overflowX:"auto"}}>
+                  <table className="gb-table" style={{minWidth:950}}>
                     <caption className="sr-only">Agent execution logs</caption>
                     <thead>
                       <tr>
@@ -443,6 +443,6 @@ export function AgentControlCenterPage() {
           </Card>
         </>
       )}
-    </div>
+    </div></details></div>
   );
 }

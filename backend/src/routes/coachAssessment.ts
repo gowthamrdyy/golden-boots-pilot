@@ -118,9 +118,13 @@ export function createCoachAssessmentRouter(db: GoldenBootsDb, appEnv: AppEnv): 
         const data = parsed.data;
 
         if (appEnv.DATA_ADAPTER === 'firebase') {
-          const sender = z.email().safeParse(input.data?.respondent_email);
-          if (!sender.success || !/^BKG-[a-zA-Z0-9_-]+$/.test(data.class_instance_id)) {
-            throw new HttpError(400, 'INVALID_FORM', 'Verified respondent and booking ID required.');
+          const sender = z.string().trim().pipe(z.email()).safeParse(input.data?.respondent_email);
+          data.class_instance_id=data.class_instance_id.trim();
+          data.coach_id=data.coach_id.trim();
+          data.player_id=data.player_id.trim();
+          if(!sender.success)throw new HttpError(400,'INVALID_EMAIL','Enable verified email collection and sign in as the assigned tutor.');
+          if (!/^BKG-[a-zA-Z0-9_-]+$/.test(data.class_instance_id)) {
+            throw new HttpError(400, 'INVALID_FORM', 'Enter the BKG- booking reference from the tutor email in Class Instance ID.');
           }
           const booking = await db.bookings.getById(data.class_instance_id);
           const tutor = booking && await db.tutors.getById(booking.tutor_id);

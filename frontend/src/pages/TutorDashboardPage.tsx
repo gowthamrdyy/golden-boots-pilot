@@ -1,3 +1,4 @@
+import {Accounts} from '../components/Accounts';
 import { AcademyHero } from '../components/ui/AcademyHero';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/Button';
@@ -94,7 +95,7 @@ export function TutorDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Top Toolbar: Tutor Account Switcher */}
+      {firebaseAuthEnabled && <Accounts coach/>}{/* Top Toolbar: Tutor Account Switcher */}
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-low p-4">
         <div className="flex flex-wrap items-end gap-3">
           {!firebaseAuthEnabled && tutors.length > 0 && (
