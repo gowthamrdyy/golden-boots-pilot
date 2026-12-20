@@ -11,6 +11,15 @@ export class FirestoreDataStoreAdapter implements DataStoreAdapter {
     this.firestore = firestore;
   }
 
+  public async readById<T extends Record<string,unknown>>(def:SheetTabDefinition<T>,id:string):Promise<T|null>{
+    if(!id||id.includes('/'))return null
+    const doc=await this.firestore.collection(def.name).doc(id).get()
+    return doc.exists?def.schema.parse(doc.data()):null
+  }
+  public async matching<T extends Record<string,unknown>>(def:SheetTabDefinition<T>,field:string,value:string):Promise<T[]>{
+    const snap=await this.firestore.collection(def.name).where(field,'==',value).get()
+    return snap.docs.map(d=>def.schema.parse(d.data()))
+  }
   public async listRows<T extends Record<string, unknown>>(
     def: SheetTabDefinition<T>,
   ): Promise<T[]> {

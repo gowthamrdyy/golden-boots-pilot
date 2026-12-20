@@ -1,3 +1,4 @@
+import {claimAgents,localRef} from './scheduler.js';
 import {academyEmail} from './comms/academyEmail.js';
 import {Router} from 'express';
 import {randomUUID,timingSafeEqual} from 'node:crypto';
@@ -16,18 +17,19 @@ export function cloudJobs(db:GoldenBootsDb,store:Firestore,env:AppEnv){
     if(b.length<32 || a.length!==b.length || !timingSafeEqual(a,b)){res.sendStatus(403);return;}
     next();
   });
+  router.use(async(req,res,next)=>{
+    if(['/scan','/claim','/agents'].includes(req.path)&&Number((await localRef(store).get()).get('until'))>Date.now()){
+      res.json({ok:true,form:env.ASSESSMENT_FORM_URL,run:false,mail:null});return
+    }
+    next()
+  })
   const out=store.collection('AcademyOutbox');
   router.post('/scan',async(_req,res)=>{
     await queueDueMail(store,'AcademyOutbox');
     res.json({ok:true,form:env.ASSESSMENT_FORM_URL});
   });
   router.post('/agents',async(_req,res)=>{
-    const ref=store.collection('AcademySchedule').doc('agents');
-    const run=await store.runTransaction(async tx=>{
-      const prev=await tx.get(ref);
-      if(prev.exists && Number(prev.get('next'))>Date.now())return false;
-      tx.set(ref,{next:Date.now()+900000});return true;
-    });
+    const run=await claimAgents(store);
     if(run)await runAcademyJobs(db,env);
     res.json({ok:true,run});
   });

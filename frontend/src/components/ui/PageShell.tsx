@@ -177,7 +177,7 @@ export function PageShell({ children }: { children: ReactNode }) {
             {firebaseAuthEnabled && (
               <span className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container px-3.5 py-1 font-label text-xs font-semibold text-on-surface-variant">
                 <span className="size-2 rounded-full bg-secondary" aria-hidden="true" />
-                Auto-refresh · 10s
+                Auto-refresh
               </span>
             )}
           </div>

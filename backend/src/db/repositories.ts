@@ -1,3 +1,4 @@
+import {FirestoreDataStoreAdapter} from './firestoreAdapter.js';
 import { DuplicateRecordError, type DataStoreAdapter } from './adapter.js';
 import type {
   AgentLogRecord,
@@ -28,6 +29,7 @@ class BaseRepository<T extends Record<string, unknown>> {
   }
 
   public async getById(id: string): Promise<T | null> {
+    if(this.adapter instanceof FirestoreDataStoreAdapter)return this.adapter.readById(this.def,id);
     const rows = await this.list();
     return rows.find((row) => String(row[this.def.idColumn]) === id) ?? null;
   }
@@ -69,6 +71,7 @@ export class PlayersRepository extends BaseRepository<PlayerRecord> {
   }
 
   public async listByParentId(parentId: string): Promise<PlayerRecord[]> {
+    if(this.adapter instanceof FirestoreDataStoreAdapter)return this.adapter.matching(this.def,'parent_id',parentId);
     const rows = await this.list();
     return rows.filter((row) => row.parent_id === parentId);
   }
@@ -91,6 +94,7 @@ export class TutorAvailabilityRepository extends BaseRepository<TutorAvailabilit
   }
 
   public async listByTutorId(tutorId: string): Promise<TutorAvailabilityRecord[]> {
+    if(this.adapter instanceof FirestoreDataStoreAdapter)return this.adapter.matching(this.def,'tutor_id',tutorId);
     const rows = await this.list();
     return rows.filter((row) => row.tutor_id === tutorId);
   }
@@ -102,6 +106,7 @@ export class MatchOffersRepository extends BaseRepository<MatchOfferRecord> {
   }
 
   public async listByPlayerId(playerId: string): Promise<MatchOfferRecord[]> {
+    if(this.adapter instanceof FirestoreDataStoreAdapter)return this.adapter.matching(this.def,'player_id',playerId);
     const rows = await this.list();
     return rows.filter((row) => row.player_id === playerId);
   }
@@ -118,11 +123,13 @@ export class BookingsRepository extends BaseRepository<BookingRecord> {
   }
 
   public async listByPlayerId(playerId: string): Promise<BookingRecord[]> {
+    if(this.adapter instanceof FirestoreDataStoreAdapter)return this.adapter.matching(this.def,'player_id',playerId);
     const rows = await this.list();
     return rows.filter((row) => row.player_id === playerId);
   }
 
   public async listByTutorId(tutorId: string): Promise<BookingRecord[]> {
+    if(this.adapter instanceof FirestoreDataStoreAdapter)return this.adapter.matching(this.def,'tutor_id',tutorId);
     const rows = await this.list();
     return rows.filter((row) => row.tutor_id === tutorId);
   }
@@ -165,6 +172,7 @@ export class ProgressReportsRepository extends BaseRepository<ProgressReportReco
   }
 
   public async listByPlayerId(playerId: string): Promise<ProgressReportRecord[]> {
+    if(this.adapter instanceof FirestoreDataStoreAdapter)return this.adapter.matching(this.def,'player_id',playerId);
     const rows = await this.list();
     return rows.filter((row) => row.player_id === playerId);
   }
@@ -176,6 +184,7 @@ export class FootballPlansRepository extends BaseRepository<FootballPlanRecord> 
   }
 
   public async listByPlayerId(playerId: string): Promise<FootballPlanRecord[]> {
+    if(this.adapter instanceof FirestoreDataStoreAdapter)return this.adapter.matching(this.def,'player_id',playerId);
     const rows = await this.list();
     return rows.filter((row) => row.player_id === playerId);
   }
@@ -187,11 +196,13 @@ export class AgentLogsRepository extends BaseRepository<AgentLogRecord> {
   }
 
   public async listByPlayerId(playerId: string): Promise<AgentLogRecord[]> {
+    if(this.adapter instanceof FirestoreDataStoreAdapter)return this.adapter.matching(this.def,'player_id',playerId);
     const rows = await this.list();
     return rows.filter((row) => row.player_id === playerId);
   }
 
   public async listByCorrelationId(correlationId: string): Promise<AgentLogRecord[]> {
+    if(this.adapter instanceof FirestoreDataStoreAdapter)return this.adapter.matching(this.def,'correlation_id',correlationId);
     const rows = await this.list();
     return rows.filter((row) => row.correlation_id === correlationId);
   }

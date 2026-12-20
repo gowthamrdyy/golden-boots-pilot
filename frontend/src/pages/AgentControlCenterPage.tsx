@@ -45,6 +45,7 @@ export function AgentControlCenterPage() {
   const [pendingGateCount, setPendingGateCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [diagnostics,showDiagnostics]=useState(false);
   const [runningPing, setRunningPing] = useState(false);
 
   const loadControlCenter = useCallback(async (silent = false) => {
@@ -74,9 +75,9 @@ export function AgentControlCenterPage() {
   }, []);
 
   useEffect(() => {
-    void loadControlCenter();
-  }, [loadControlCenter]);
-  useLiveRefresh(() => loadControlCenter(true));
+    if(diagnostics)void loadControlCenter();
+  }, [loadControlCenter,diagnostics]);
+  useLiveRefresh(() => diagnostics ? loadControlCenter(true) : undefined,120000);
 
   const handleRunConnectivityCheck = async () => {
     setRunningPing(true);
@@ -113,7 +114,7 @@ export function AgentControlCenterPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Accounts /><details><summary className="cursor-pointer p-4 font-bold">Automation diagnostics &amp; logs</summary><div className="grid gap-5">
+      <Accounts /><details onToggle={e=>{showDiagnostics(e.currentTarget.open)}}><summary className="cursor-pointer p-4 font-bold">Automation diagnostics &amp; logs</summary><div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
         <div className="flex flex-wrap items-center gap-2">
           {health && (
@@ -152,8 +153,8 @@ export function AgentControlCenterPage() {
 
       {error && (
         <ErrorState
-          title="Backend API offline"
-          message={`${error}. Ensure backend server is running on port 3001.`}
+          title="Diagnostics unavailable"
+          message={/quota|RESOURCE_EXHAUSTED/i.test(error)?'Firestore usage limit reached. Retry after quota resets.':error}
           onRetry={() => {
             void loadControlCenter();
           }}

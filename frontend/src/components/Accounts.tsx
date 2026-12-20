@@ -51,7 +51,7 @@ export function Accounts({ coach = false }: { coach?: boolean }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-  useLiveRefresh(refresh, 30000);
+  useLiveRefresh(refresh, coach ? 60000 : 180000);
   if (!firebaseAuth) return null;
   if (!records)
     return (
