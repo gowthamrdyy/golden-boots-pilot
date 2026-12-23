@@ -1,0 +1,13 @@
+.env*
+node_modules
+.git*
+*.pdf
+*.gs
+*.bat
+*.command
+*.sql
+checks.mjs
+start.mjs
+*.sqlite*
+*.log
+setup/

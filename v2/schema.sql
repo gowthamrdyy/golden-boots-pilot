@@ -1,0 +1,10 @@
+create schema if not exists boots;
+revoke all on schema boots from public, anon, authenticated;
+create table if not exists boots.live(id integer primary key check(id=1), data jsonb not null, revision bigint not null default 0);
+create table if not exists boots.live_files(key text primary key, data bytea not null);
+create table if not exists boots.throttle(bucket text primary key, hits integer not null, expires timestamptz not null);
+alter table boots.live enable row level security;
+alter table boots.live_files enable row level security;
+alter table boots.throttle enable row level security;
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
