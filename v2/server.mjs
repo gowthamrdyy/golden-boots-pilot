@@ -470,7 +470,7 @@ function state(u, q) {
     cloud,
     smtp,
     aiEnabled: !!cfg.OPENAI_API_KEY,
-    forms: !!(cfg.FORMS_SECRET && cfg.FORMS_URL),
+    forms: false,
   };
   if (!u) return base;
   const staff = isStaff(u),
@@ -1239,6 +1239,8 @@ function run(u, a, b) {
       );
       r.file = attachment(b) || r.file;
       r.reply = [b.status, b.notes, b.url].filter(Boolean).join(" · ");
+      r.replyAt = now();
+      notify(get(r.child), "Parent feedback · " + r.topic, r.reply);
       if (linked(r.child, r.owner))
         notify(get(r.owner), "Family feedback · " + r.topic, r.reply);
       break;
@@ -1453,67 +1455,6 @@ function html(m) {
 let busy = false,
   lastSync = 0,
   formStatus = "Off";
-async function forms() {
-  if (!cfg.FORMS_URL || !cfg.FORMS_SECRET || now() - lastSync < 45000) return;
-  lastSync = now();
-  let sessions = dataStore()
-    .events.filter(
-      (e) =>
-        e.assess &&
-        e.status === "Confirmed" &&
-        linked(e.child, e.owner) &&
-        !e.report &&
-        !get(e.owner).demo &&
-        !e.form,
-    )
-    .slice(0, 60)
-    .map((e) => ({
-      key: e.token,
-      role: e.role,
-      student: get(e.child).name,
-      session: e.title + " · " + when(e.start),
-    }));
-  let res = await fetch(cfg.FORMS_URL, {
-    method: "POST",
-    body: JSON.stringify({
-      secret: cfg.FORMS_SECRET,
-      sessions,
-      cursor: dataStore().cursor || 0,
-    }),
-    signal: AbortSignal.timeout(18000),
-  });
-  let data = await res.json();
-  check(data.ok);
-  for (let item of data.links) {
-    let e = dataStore().events.find((e) => e.token === item.key);
-    if (e && item.url.startsWith("https://docs.google.com/forms/"))
-      e.form = item.url;
-  }
-  for (let item of data.rows) {
-    let e = dataStore().events.find((e) => e.token === item.key);
-    if (
-      !e ||
-      e.report ||
-      e.role !== item.role ||
-      get(e.owner).email !== item.email?.toLowerCase() ||
-      !linked(e.child, e.owner)
-    )
-      continue;
-    try {
-      check(item.at >= e.end);
-      assess(e, item);
-    } catch {
-      push(
-        e.owner,
-        "Form needs review",
-        "Use the in-app assessment for " + e.title,
-      );
-    }
-  }
-  dataStore().cursor = data.cursor;
-  formStatus = "Synced " + when(now());
-  save();
-}
 async function work() {
   if (busy) return;
   busy = true;
@@ -1525,9 +1466,6 @@ async function work() {
         if (m.status === "sending" && m.claimed < now() - 10 * minute)
           m.status = "review";
     }
-    await forms().catch(() => {
-      formStatus = "Sync failed · in-app fallback";
-    });
     if (cloud && context.getStore().original !== JSON.stringify(dataStore()))
       await persist();
     for (const item of dataStore()
@@ -1557,9 +1495,7 @@ async function work() {
           when(events[0].start) +
           "\nComplete one assessment per student.\n" +
           events
-            .map(
-              (e) => get(e.child).name + "\n" + (e.form || url + "/#" + e.id),
-            )
+            .map((e) => get(e.child).name + "\n" + url + "/#" + e.id)
             .join("\n");
       }
       m.status = "sending";

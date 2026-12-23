@@ -25,3 +25,7 @@ In-app assessments work by default. Forms.gs is optional and requires a separate
 ## OpenAI specialist tools
 
 Set OPENAI_API_KEY as a sensitive Vercel production environment variable and redeploy. Optionally set OPENAI_MODEL (default gpt-5-mini). Copilot uses the Responses API with six read-only specialist tools covering academics, football, schedule, progress, wellbeing and pathways. It shows the tools used. Responses are generated on request and limited to 20 requests per account per hour. The server falls back to local rules if the API is unavailable. No automatic bookings, approvals or emails are delegated to the model. Review privacy and consent before using real student data with an external AI provider.
+
+## Native reports
+
+After a confirmed session ends, the assigned teacher or coach receives a link to the in-app assessment. Submitting creates a report in the family and staff dashboards and queues PDF emails to the parent, student and staff. Parents can give feedback from Reports. Feedback appears on the report and is emailed to the student and connected staff member. Google Forms synchronization is disabled.

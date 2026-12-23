@@ -793,7 +793,7 @@ function assessment(id) {
   );
 }
 function reportRow(r) {
-  return `<div class="item"><div><b>${esc(r.topic)} · ${r.score == null ? "Unscored" : r.score + "%"}</b><p>${esc(name(r.child))} · ${when(r.at)} · ${esc(r.attendance)}</p><p>${esc(r.analysis)}</p><p>${esc(r.next)}</p>${r.reply ? tag(r.reply) : ""} ${r.file ? `<a href="/api/file/${r.file}">Worksheet</a>` : ""}</div><div><a href="/api/pdf/${r.id}" target="_blank">PDF</a>${user.role === "parent" ? btn("Feedback", "feedback", r.id, "link") : ""}</div></div>`;
+  return `<div class="item"><div><b>${esc(r.topic)} · ${r.score == null ? "Unscored" : r.score + "%"}</b><p>${esc(name(r.child))} · ${when(r.at)} · ${esc(r.attendance)}</p><p>${esc(r.analysis)}</p><p>${esc(r.next)}</p>${r.reply ? `<p><b>Parent feedback</b> · ${esc(r.reply)}</p>` : ""} ${r.file ? `<a href="/api/file/${r.file}">Worksheet</a>` : ""}</div><div><a href="/api/pdf/${r.id}" target="_blank">PDF</a>${user.role === "parent" ? btn(r.reply ? "Update feedback" : "Give feedback", "feedback", r.id, "link") : ""}</div></div>`;
 }
 function goals(rr) {
   let seen = new Set();
