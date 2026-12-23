@@ -1245,7 +1245,10 @@ document.addEventListener("submit", async (ev) => {
     }
     let x = await api(k, data);
     if (k === "ask") {
-      $("#answer").innerText = x.text;
+      $("#answer").innerText =
+        (x.source
+          ? x.source + " · " + x.trace.join(", ") + "\n\n"
+          : "Local rules summary\n\n") + x.text;
       return;
     }
     if (k === "register" || k === "forgot") {

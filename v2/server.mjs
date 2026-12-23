@@ -1,3 +1,4 @@
+import { specialistAnswer } from "./agents.mjs";
 import { createIdentity, verifyPassword, resetIdentity } from "./identity.mjs";
 import {
   cloud,
@@ -468,6 +469,7 @@ function state(u, q) {
   let base = {
     cloud,
     smtp,
+    aiEnabled: !!cfg.OPENAI_API_KEY,
     forms: !!(cfg.FORMS_SECRET && cfg.FORMS_URL),
   };
   if (!u) return base;
@@ -1672,6 +1674,40 @@ async function answer(k, q) {
               : /football|training/i.test(q)
                 ? "football"
                 : "week";
+  if (cfg.OPENAI_API_KEY) {
+    // Only de-identified, limited summaries leave the application.
+    const redact = (t) =>
+      String(t || "")
+        .replaceAll(k.name, "Student")
+        .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, "[email]")
+        .replace(/https?:\/\/\S+/gi, "[link]")
+        .slice(0, 1800);
+    const facts = {
+      academic: redact(p.teacher),
+      football: redact(p.coach),
+      wellbeing: redact(p.food + " " + p.rest),
+      progress: redact(answers.goals),
+      schedule: redact(
+        answers.conflicts +
+          "\n" +
+          events
+            .slice(0, 8)
+            .map((e) => when(e.start) + " " + e.type)
+            .join("\n"),
+      ),
+      pathways: redact(answers.trials),
+    };
+    try {
+      return await specialistAnswer({
+        key: cfg.OPENAI_API_KEY,
+        model: cfg.OPENAI_MODEL || "gpt-5-mini",
+        question: redact(q),
+        facts,
+      });
+    } catch (e) {
+      console.warn("AI unavailable", e.message);
+    }
+  }
   if (cfg.OLLAMA_MODEL && category !== "nutrition")
     try {
       let r = await fetch("http://127.0.0.1:11434/api/generate", {
@@ -1950,6 +1986,16 @@ async function dispatch(req, res) {
 app.post("/api/ask", async (req, res) => {
   let k = get(req.body.child);
   if (!req.user || !owns(req.user, k)) return res.sendStatus(403);
+  if (cloud && cfg.OPENAI_API_KEY) {
+    const { rows } = await database().query(
+      "insert into boots.throttle values ($1,1,now()+interval '1 hour') on conflict(bucket) do update set hits=case when boots.throttle.expires<now() then 1 else boots.throttle.hits+1 end,expires=case when boots.throttle.expires<now() then now()+interval '1 hour' else boots.throttle.expires end returning hits",
+      ["ai:" + req.user.id],
+    );
+    if (rows[0].hits > 20)
+      return res
+        .status(429)
+        .json({ error: "Copilot hourly limit reached. Try again later." });
+  }
   res.json(await answer(k, text(req.body.question)));
 });
 app.post("/api/:a", async (req, res) => {
