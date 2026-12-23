@@ -771,3 +771,17 @@ dialog {
   display: inline-flex;
   margin-bottom: 4px;
 }
+.unread-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e5a634;
+  margin-left: 6px;
+  flex-shrink: 0;
+}
+.template-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}

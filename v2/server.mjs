@@ -1,3 +1,4 @@
+import "./public/templates.js";
 import { specialistAnswer } from "./agents.mjs";
 import { createIdentity, verifyPassword, resetIdentity } from "./identity.mjs";
 import {
@@ -594,7 +595,7 @@ function state(u, q) {
       })),
     reports: dataStore().reports.filter((r) => can(u, r)),
     training: dataStore().training.filter((t) => can(u, t)),
-    inbox: inbox.slice(0, 150),
+    inbox: inbox.slice(0, 150).map((m) => ({ ...m, section: sectionFor(m) })),
     unread: inbox.filter((m) => !m.read).length,
     delivery: dataStore()
       .out.filter((x) => x.uid === u.id)
@@ -753,26 +754,88 @@ function reportText(r) {
     .filter(Boolean)
     .join("\n");
 }
+function reportSections(r) {
+  return [
+    [
+      "Assessment",
+      [roleName[r.role], when(r.at), r.attendance].filter(Boolean).join(" · "),
+    ],
+    [
+      "Results",
+      [
+        r.score === null
+          ? "Unscored"
+          : r.score + "% · Target " + r.target + "%",
+        r.details,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    ],
+    ["Strengths", r.comments],
+    ["Progress analysis", r.analysis],
+    ["Next steps", r.next],
+    ...(r.reply ? [["Parent feedback", r.reply]] : []),
+  ].filter(([, v]) => v);
+}
 function pdf(r) {
   return new Promise((resolve, reject) => {
-    const doc = new PDF({ size: "A4", margin: 54 }),
+    const doc = new PDF({ size: "A4", margin: 48, bufferPages: true }),
       buf = [];
     doc.on("data", (x) => buf.push(x));
     doc.on("error", reject);
     doc.on("end", () => resolve(Buffer.concat(buf)));
+    const width = 499;
+    doc.rect(0, 0, 595, 112).fill("#102342");
     doc
-      .rect(0, 0, 595, 106)
-      .fill("#102342")
       .fillColor("#ffcd64")
-      .fontSize(12)
-      .text("GOLDEN BOOTS    /    DEVELOPMENT", 54, 28)
-      .fontSize(23)
-      .fillColor("white")
-      .text("Individual report card", 54, 52);
+      .font("Helvetica-Bold")
+      .fontSize(11)
+      .text("GOLDEN BOOTS  /  ACADEMY", 48, 24);
     doc
-      .fillColor("#132b46")
-      .fontSize(13)
-      .text(reportText(r), 54, 135, { paragraphGap: 10, lineGap: 4 });
+      .fillColor("#ffffff")
+      .fontSize(24)
+      .text("Individual report card", 48, 46);
+    doc
+      .font("Helvetica")
+      .fontSize(10)
+      .fillColor("#e0e9f6")
+      .text(roleName[r.role] + " assessment", 48, 81);
+    doc.y = 133;
+    doc
+      .fillColor("#102342")
+      .font("Helvetica-Bold")
+      .fontSize(17)
+      .text(get(r.child).name + " · " + r.topic, { width });
+    doc.moveDown(0.6);
+    for (const [label, value] of reportSections(r)) {
+      if (doc.y > 715) doc.addPage();
+      doc
+        .fillColor("#2360ad")
+        .font("Helvetica-Bold")
+        .fontSize(10)
+        .text(label.toUpperCase(), { width });
+      doc
+        .moveDown(0.25)
+        .fillColor("#24364d")
+        .font("Helvetica")
+        .fontSize(11)
+        .text(String(value), { width, lineGap: 3 });
+      doc.moveDown(0.75);
+    }
+    const range = doc.bufferedPageRange();
+    for (let i = range.start; i < range.start + range.count; i++) {
+      doc.switchToPage(i);
+      doc
+        .font("Helvetica")
+        .fontSize(9)
+        .fillColor("#60738a")
+        .text(
+          "Golden Boots Academy  ·  " + (i + 1) + " / " + range.count,
+          48,
+          780,
+          { width, lineBreak: false },
+        );
+    }
     doc.end();
   });
 }
@@ -825,6 +888,55 @@ function publish(u, a, b) {
       Number.isInteger(len / minute),
     "Use whole numbers.",
   );
+  check(
+    !staff ||
+      (globalThis.activityTemplates[b.type] &&
+        (u.role === "coach"
+          ? [
+              "Team training",
+              "Individual training",
+              "Fitness test",
+              "Technical session",
+              "Tactical session",
+              "Practice match",
+              "Official match",
+              "Tournament",
+              "Club trial",
+              "Recovery",
+              "Announcement",
+              "Parent meeting",
+            ].includes(b.type)
+          : [
+              "Class",
+              "Individual tuition",
+              "Exam",
+              "Homework",
+              "Assignment",
+              "Revision",
+              "Doubt session",
+              "Parent meeting",
+              "Circular",
+              "Holiday",
+              "Results",
+              "Practice test",
+              "Trial lesson",
+              "Learning plan",
+            ].includes(b.type))),
+    "Choose an activity for your role.",
+  );
+  const details = Object.fromEntries(
+    (globalThis.activityTemplates[b.type] || [])
+      .map(([key, label, ...choices]) => {
+        const value = String(b["detail_" + key] ?? "")
+          .trim()
+          .slice(0, 1000);
+        if (value && choices.length)
+          check(choices.includes(value), "Choose a valid " + label);
+        if (value && key === "max") number(value, 1, 100000);
+        return [label, value];
+      })
+      .filter(([, v]) => v),
+  );
   let conflicts = 0,
     events = [],
     skipped = 0;
@@ -872,6 +984,10 @@ function publish(u, a, b) {
           b,
           "type subject intensity equipment place materials notes reminder max format",
         ),
+        details,
+        subject: details.Subject || b.subject || "",
+        max: details["Maximum marks"] || b.max || "",
+        created: now(),
         title: req(b.title),
         id: id(),
         batch,
@@ -936,6 +1052,7 @@ function info(e) {
     get(e.owner).name,
     e.place,
     e.subject,
+    ...Object.entries(e.details || {}).map(([k, v]) => k + " · " + v),
     e.notes,
     e.equipment,
     e.materials,
@@ -1045,6 +1162,17 @@ function updateEvent(u, a, b) {
     notify(get(e.owner), title, body);
   }
   return {};
+}
+function sectionFor(m) {
+  if (/report|feedback|review/i.test(m.title)) return "Reports";
+  if (/connection|invitation/i.test(m.title)) return "My team";
+  if (/assessment/i.test(m.title)) return "Assessments";
+  if (/training|match|tournament|trial/i.test(m.title)) return "Football";
+  if (/class|exam|homework|assignment|circular|lesson/i.test(m.title))
+    return "School";
+  if (/activity|approval|reminder|time|schedule/i.test(m.title))
+    return "Calendar";
+  return "Inbox";
 }
 function run(u, a, b) {
   let k = get(b.childChoice || b.child),
@@ -1331,6 +1459,14 @@ function run(u, a, b) {
       push(t.id, "Message from " + u.name, req(b.body));
       break;
     }
+    case "readSection": {
+      const section = String(b.section || "");
+      for (const m of dataStore().inbox.filter(
+        (m) => m.uid === u.id && sectionFor(m) === section,
+      ))
+        m.read = true;
+      break;
+    }
     case "read":
       dataStore()
         .inbox.filter((m) => m.uid === u.id)
@@ -1435,8 +1571,23 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-function html(m) {
-  return `<meta charset="utf-8"><div style="background:#eff4fa;padding:24px;font:16px/1.6 Arial;color:#18304b"><div style="margin:auto;max-width:570px;background:white;border-radius:16px;overflow:hidden"><div style="background:#102342;color:#ffcd64;padding:24px;font-weight:bold">GOLDEN BOOTS &nbsp; / &nbsp; ACADEMY</div><div style="padding:26px"><h2>${esc(m.subject)}</h2>${m.body
+function html(m, r) {
+  if (r) {
+    const safe = (v) => esc(String(v || "")).replaceAll("\n", "<br>");
+    return `<div style="font-family:Arial,sans-serif;color:#24364d;max-width:600px;margin:auto">
+   <div style="padding:22px 0;border-bottom:3px solid #dca83d;color:#102342;font-weight:bold;font-size:14px">GOLDEN BOOTS &nbsp; / &nbsp; ACADEMY</div>
+   <h2 style="color:#102342;margin-bottom:4px">Report card</h2>
+   <p style="color:#52657c">${safe(get(r.child).name)} · ${safe(r.topic)}</p>
+   ${reportSections(r)
+     .map(
+       ([label, value]) =>
+         `<div style="margin:20px 0"><div style="font-size:12px;font-weight:bold;color:#2360ad;text-transform:uppercase">${safe(label)}</div><div style="font-size:15px;line-height:1.6;margin-top:5px">${safe(value)}</div></div>`,
+     )
+     .join("")}
+   <p style="border-top:1px solid #d6dfeb;padding-top:16px"><a style="color:#2259aa" href="${url}">Open Golden Boots reports</a> · PDF attached</p></div>`;
+  }
+
+  return `<meta charset="utf-8"><div style="font:16px/1.6 Arial;color:#18304b"><div style="margin:auto;max-width:570px;background:white"><div style="border-bottom:3px solid #dca83d;color:#102342;padding:16px 0;font-weight:bold">GOLDEN BOOTS &nbsp; / &nbsp; ACADEMY</div><div style="padding:16px 0"><h2>${esc(m.subject)}</h2>${m.body
     .split("\n")
     .filter(Boolean)
     .map((t) =>
@@ -1524,7 +1675,7 @@ async function work() {
             to: m.to,
             subject: "Golden Boots | " + m.subject,
             text: m.body,
-            html: html(m),
+            html: html(m, r),
             attachments: attachment
               ? [{ filename: "Report.pdf", content: attachment }]
               : [],

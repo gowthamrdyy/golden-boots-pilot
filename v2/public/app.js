@@ -250,7 +250,7 @@ function render() {
     user.role === "parent" && child
       ? select("", "switch", choices(kids()), child.id)
       : "";
-  app.innerHTML = `<div class="shell"><aside>${btn(icon("x"), "menu", "", "mobile dismiss")}${brand}<small>${roles[user.role]}</small><nav>${menu.map((t) => btn(icon(tabs[t]) + t, "nav", t, page === t ? "selected" : "")).join("")}</nav>
+  app.innerHTML = `<div class="shell"><aside>${btn(icon("x"), "menu", "", "mobile dismiss")}${brand}<small>${roles[user.role]}</small><nav>${menu.map((t) => btn(icon(tabs[t]) + t + (t !== "Inbox" && d.inbox.some((m) => !m.read && m.section === t) ? '<span class="unread-dot" aria-label="New updates"></span>' : ""), "nav", t, page === t ? "selected" : "")).join("")}</nav>
  ${btn(icon("log-out") + " Sign out", "logout", "", "exit")}</aside><section class="workspace">
  <header>${btn(icon("menu"), "menu", "", "mobile")}<strong>${page}</strong><div class="tools">${picker}${btn(icon("refresh-cw"), "nav", page, "small reload")}${btn(icon("bell") + (d.unread ? " •" : ""), "nav", "Inbox", "small")}${btn(esc(user.avatar || user.name[0]), "nav", "Settings", "avatar")}</div></header>
  <div class="content">${!staff && !child && !["Settings", "Inbox", "My children"].includes(page) ? children() : view()}</div></section></div>`;
@@ -580,6 +580,42 @@ const kinds = {
 function members(ids = []) {
   return `<fieldset><legend>Select students</legend>${list(roster(), (s) => check(esc(s.name + " · " + s.grade), "kid_" + s.id, ids.includes(s.id)), "Accept a family request first.")}</fieldset>`;
 }
+function templateFields(type) {
+  return (activityTemplates[type] || [])
+    .map(([key, label, ...options]) => {
+      const v =
+        key === "subject" ? user.subject || "" : key === "max" ? 100 : "";
+      return options.length
+        ? select(label, "detail_" + key, options)
+        : input(
+            label,
+            "detail_" + key,
+            key === "max" ? "number" : "text",
+            v,
+            key === "max" ? 'min="1" max="100000"' : "",
+            true,
+          );
+    })
+    .join("");
+}
+function setTemplate(f) {
+  const type = f.elements.type.value;
+  const target = f.querySelector("#templateFields");
+  if (target) target.innerHTML = templateFields(type);
+  const assess = f.elements.assess;
+  if (assess)
+    assess.checked = ![
+      "Homework",
+      "Assignment",
+      "Circular",
+      "Holiday",
+      "Results",
+      "Announcement",
+      "Parent meeting",
+      "Learning plan",
+      "Recovery",
+    ].includes(type);
+}
 function eventForm() {
   if (staff && !roster().length) return toast("Accept a family request first.");
   let c = user.role === "coach";
@@ -630,11 +666,9 @@ function eventForm() {
           ]) +
           check("Request assessment after session", "assess", true) +
           check("Require parent approval", "approval") +
-          (c
-            ? select("Intensity", "intensity", ["Light", "Moderate", "High"]) +
-              input("Equipment", "equipment", "text", "", "", true)
-            : input("Subject", "subject", "text", user.subject) +
-              input("Maximum marks", "max", "number", 100, 'min="1"')) +
+          '<div id="templateFields" class="template-fields wide">' +
+          templateFields(kinds[user.role][0]) +
+          "</div>" +
           input(
             "Attach material · PDF or photo",
             "attachment",
@@ -645,13 +679,7 @@ function eventForm() {
           ) +
           input("Materials URL (optional)", "materials", "url", "", "", true)
         : "") +
-      area(
-        c
-          ? "Session plan and instructions"
-          : "Details, syllabus or instructions",
-        "notes",
-        true,
-      ) +
+      area(c ? "Additional notes" : "Additional notes", "notes", true) +
       '<div id="conflicts" class="wide"></div>',
     "Check schedule",
   );
@@ -719,6 +747,9 @@ function eventDetail(id) {
   popup(
     e.title,
     `<p>${esc(e.type)} · ${esc(name(e.child))} · ${esc(name(e.owner))}</p><h3>${when(e.start)} — ${when(e.end)}</h3>${tag(e.status)}
+ ${Object.entries(e.details || {})
+   .map(([k, v]) => `<p><b>${esc(k)}</b> · ${esc(v)}</p>`)
+   .join("")}
  <p>${esc([e.subject, e.intensity, e.equipment, e.notes].filter(Boolean).join(" · "))}</p>
  ${e.file ? `<a href="/api/file/${e.file}">Download materials</a>` : ""} ${[e.place, e.materials].map((t) => (t?.startsWith("https://") ? `<a href="${esc(t)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t))).join(" ")}
  ${e.clash ? '<p class="notice">Schedule conflict · Another commitment overlaps this time.</p>' : ""}
@@ -730,61 +761,87 @@ function eventDetail(id) {
   );
 }
 function assessment(id) {
-  let e = activities().find((x) => x.id === id),
+  const e = activities().find((x) => x.id === id),
     c = user.role === "coach";
+  if (!e) return;
+  const skills = [
+    "Passing",
+    "Shooting",
+    "Dribbling",
+    "Control",
+    "Tactics",
+    "Teamwork",
+    "Discipline",
+    "Stamina",
+  ];
+  const numeric = (t) => input(t, t, "number", "", 'min="0" step="any"', true);
+  const ratings = (items) =>
+    items
+      .map((t) => input(t + " / 5", t, "number", "", 'min="1" max="5"', true))
+      .join("");
+  let fields = "";
+  if (c) {
+    if (e.type === "Fitness test")
+      fields =
+        ["Distance (m)", "Time (seconds)", "Finish speed (m/s)"]
+          .map(numeric)
+          .join("") + ratings(["Stamina"]);
+    else if (
+      ["Practice match", "Official match", "Tournament", "Club trial"].includes(
+        e.type,
+      )
+    )
+      fields =
+        ratings(["Tactics", "Teamwork", "Discipline", "Stamina"]) +
+        ["Goals", "Assists"].map(numeric).join("");
+    else if (e.type === "Recovery")
+      fields = area("Recovery observations", "observations", true);
+    else
+      fields =
+        ratings(
+          e.type === "Technical session"
+            ? skills.slice(0, 4)
+            : e.type === "Tactical session"
+              ? ["Tactics", "Teamwork"]
+              : skills,
+        ) + ["Load minutes", "Effort / 10"].map(numeric).join("");
+  } else {
+    if (["Exam", "Practice test", "Assignment"].includes(e.type))
+      fields =
+        input("Marks", "marks", "number", "", 'min="0" step="any"', true) +
+        input("Out of", "max", "number", e.max || 100, 'min="1"');
+    else
+      fields =
+        select("Understanding", "understanding", [
+          "Developing",
+          "Secure",
+          "Strong",
+        ]) +
+        select("Homework", "homework", [
+          "Not assigned",
+          "Pending",
+          "Completed",
+        ]);
+  }
   form(
     "Assess " + name(e.child) + " · " + e.title,
     "assess",
-    select("Attendance", "attendance", [
-      "Present",
-      "Late",
-      "Absent",
-      "Excused",
-    ]) +
-      (c
-        ? [
-            "Passing",
-            "Shooting",
-            "Dribbling",
-            "Control",
-            "Tactics",
-            "Teamwork",
-            "Discipline",
-            "Stamina",
-          ]
-            .map((t) =>
-              input(t + " / 5", t, "number", "", 'min="1" max="5"', true),
-            )
-            .join("") +
-          [
-            "Distance (m)",
-            "Time (seconds)",
-            "Finish speed (m/s)",
-            "Load minutes",
-            "Effort / 10",
-            "Goals",
-            "Assists",
-          ]
-            .map((t) => input(t, t, "number", "", 'min="0" step="any"', true))
-            .join("") +
-          area(
-            "Fitness, recovery, match and position observations",
-            "observations",
-            true,
-          )
-        : input("Marks", "marks", "number", "", 'min="0" step="any"', true) +
-          input("Out of", "max", "number", e.max || 100, 'min="1"') +
-          select("Understanding", "understanding", [
-            "Developing",
-            "Secure",
-            "Strong",
-          ]) +
-          select("Homework", "homework", [
-            "Pending",
-            "Completed",
-            "Not assigned",
-          ])) +
-      input("Topic or skill", "topic") +
+    '<p class="wide">' +
+      esc(e.type) +
+      " · Complete the fields relevant to this activity.</p>" +
+      select("Attendance", "attendance", [
+        "Present",
+        "Late",
+        "Absent",
+        "Excused",
+      ]) +
+      fields +
+      input(
+        "Topic or skill",
+        "topic",
+        "text",
+        e.details?.["Lesson topic"] || e.details?.["Training focus"] || "",
+      ) +
       input("Target %", "target", "number", 85, 'min="1" max="100"') +
       area("Strengths and comments", "comments") +
       area("What to practise next", "next"),
@@ -969,6 +1026,10 @@ async function action(a, v) {
       $("aside").classList.toggle("show");
       return;
     case "nav":
+      if (d.inbox.some((m) => !m.read && m.section === v)) {
+        await api("readSection", { section: v });
+        d.inbox.filter((m) => m.section === v).forEach((m) => (m.read = true));
+      }
       page = v;
       week = 0;
       window.scrollTo(0, 0);
@@ -1173,6 +1234,8 @@ document.addEventListener("change", (ev) => {
     child = kids().find((k) => k.id === el.value);
     load();
   }
+  if (el.name === "type" && el.form?.dataset.kind === "event")
+    setTemplate(el.form);
   if (el.name === "type" && el.form?.elements.assess) {
     el.form.elements.assess.checked = ![
       "Homework",
